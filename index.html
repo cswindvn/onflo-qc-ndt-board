@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#071D42">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <title>QEHS / QC-NDT | Onflo</title>
 <style>
   /* "Quality Assurance" board of QEHS / QC-NDT in the style of the Onflo information boards (sakor-onflo.cswind.com).
@@ -17,7 +22,12 @@
           --cal: #22D3EE; --wel: #FB923C; --ndt: #A3E635; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #05080C; overflow: hidden; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  body { position: fixed; inset: 0; }   /* a tablet browser must not widen the page to fit the 1920px canvas */
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; background: var(--bg); }
+  #full { position: absolute; right: 320px; top: 18px; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 1.5px solid var(--tab); border-radius: 8px;
+          background: transparent; color: #fff; font: 700 15px Inter, "Segoe UI", sans-serif; letter-spacing: 1px; text-align: left; line-height: 1.2; cursor: pointer; }
+  #full small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--tab); }
+  #full[hidden] { display: none; }
   header { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 40px; }
   .brand { width: 600px; font-size: 30px; font-weight: 700; letter-spacing: 2px; line-height: 1.15; }
   .brand i { font-style: normal; font-weight: 400; color: var(--tab); border-left: 2px solid var(--tab); padding-left: 12px; margin-left: 10px; }
@@ -78,6 +88,7 @@
     <div id="ptitle"><div class="dept">
       <svg width="40" height="46" viewBox="0 0 40 46"><path d="M20 2 L37 8 V22 C37 33 29 41 20 44 C11 41 3 33 3 22 V8 Z" fill="rgba(255,255,255,0.15)" stroke="#fff" stroke-width="2.5"/><path d="M11.5 23 l6 6 l11 -12" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div><b>QEHS / QC-NDT</b><small>QUALITY · ENVIRONMENT · HEALTH · SAFETY</small><small class="vi">CHẤT LƯỢNG · MÔI TRƯỜNG · SỨC KHỎE · AN TOÀN</small></div></div></div>
+    <button id="full" type="button"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M2 8 V2 H8 M14 2 H20 V8 M20 14 V20 H14 M8 20 H2 V14"/></svg><span>FULL SCREEN<small>Toàn màn hình</small></span></button>
     <div class="clock"><b id="time">--:--</b><span id="date"></span><div id="week"></div></div>
   </header>
 
@@ -197,8 +208,24 @@ function clock() {
   document.getElementById("date").textContent = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   document.getElementById("week").textContent = `W${wk} · ${d.toLocaleDateString("en-US", { weekday: "long" })}`;
 }
-function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.transform = `translate(-50%, -50%) scale(${s})`; }
+// Screens taller than 16:9 (Samsung tablets are 16:10): the canvas grows instead of leaving black bars; the report stays centred.
+function fit() {
+  const tall = Math.min(1440, Math.max(1080, 1920 * innerHeight / innerWidth));
+  const stage = document.getElementById("stage");
+  stage.style.height = `${tall}px`;
+  document.querySelector("main").style.top = `${84 + (tall - 1080) / 2}px`;
+  stage.style.transform = `translate(-50%, -50%) scale(${Math.min(innerWidth / 1920, innerHeight / tall)})`;
+}
 addEventListener("resize", fit); fit(); clock(); setInterval(clock, 10000);
+
+// ---------- full screen: a browser only allows it after a tap; installed on the home screen the board opens full screen by itself
+const full = document.getElementById("full"), root = document.documentElement;
+const enterFull = root.requestFullscreen || root.webkitRequestFullscreen;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia("(display-mode: fullscreen)").matches;
+const syncFull = () => { full.hidden = !enterFull || isFull(); fit(); };
+full.onclick = () => Promise.resolve(enterFull.call(root, { navigationUI: "hide" })).then(() => screen.orientation.lock("landscape")).catch(() => {});
+["fullscreenchange", "webkitfullscreenchange"].forEach(n => document.addEventListener(n, syncFull));
+syncFull();
 </script>
 </body>
 </html>

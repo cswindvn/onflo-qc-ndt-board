@@ -17,7 +17,7 @@ Một trang tĩnh (`index.html`). Không cần build, không cần máy chủ.
 
 1. https://github.com/new → Repository name: `onflo-qc-ndt-board` → **Create repository**.
 2. Click **uploading an existing file** (or **Add file → Upload files**).
-3. Drag `index.html` and `README.md` from this folder into the page → **Commit changes**.
+3. Drag **all five files** from this folder into the page → **Commit changes**.
 
 ## 2. Deploy with GitHub Pages
 
@@ -42,7 +42,15 @@ Azure portal → **Create → Static Web App** → Source: GitHub → pick this 
   Nếu khung cứ hiện "Sign in", cho phép cookie bên thứ ba cho hai địa chỉ trên.
 - Press F11 for full screen; the arrow keys change page. · Bấm F11 để toàn màn hình; phím mũi tên để chuyển trang.
 
+## Tablet (Android / Samsung) · Máy tính bảng
+
+- Tap **FULL SCREEN** at the top of the board. · Bấm **FULL SCREEN** ở đầu trang.
+- To open full screen every time: Chrome menu **⋮ → Add to Home screen → Install**, then open the board from the **QEHS Board** icon.
+  Để lần nào mở cũng toàn màn hình: menu **⋮** của Chrome → **Thêm vào màn hình chính → Cài đặt**, rồi mở bằng biểu tượng **QEHS Board**.
+- Set the screen timeout to a long time in the tablet settings. · Chỉnh thời gian tự tắt màn hình của tablet cho dài.
+
 ## Update · Cập nhật
 
-Numbers update by themselves from Power BI. Upload a new `index.html` only when the page design changes.
-Số liệu tự cập nhật từ Power BI. Chỉ cần tải lại `index.html` khi đổi giao diện.
+Numbers update by themselves from Power BI. Upload the files again only when the page design changes:
+`index.html`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `README.md`.
+Số liệu tự cập nhật từ Power BI. Chỉ tải lại các file trên khi đổi giao diện.
