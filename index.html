@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>QEHS / QC-NDT | Onflo</title>
+<style>
+  /* "Quality Assurance" board of QEHS / QC-NDT in the style of the Onflo information boards (sakor-onflo.cswind.com).
+     Fixed 1920 x 1080 canvas scaled to the screen. Showcase: only the positive (in date / in force) figures are shown.
+     Overview = the Power BI report "QA Overview": one tile per app, live numbers (refreshed with the dataset).
+     Calibration / Welder / NDT pages = the Power BI report (secure embed, viewer must be signed in) in a 16:9 frame.
+     The next report page preloads out of sight, so the Power BI "Loading your report" screen is never shown;
+     when a page is not ready (first start, manual jump) a QEHS / QC-NDT loading screen covers it.
+     Pages rotate every SECONDS_PER_STEP. */
+  :root { --navy: #071D42; --navy2: #0B2A5B; --line: #D5DFEC; --bg: #F2F5F6; --ink: #122033; --muted: #5A6B85; --tab: #CFE0F5;
+          --yellow: #FFD400; --green: #16A34A; --amber: #D97706; --red: #DC2626; --violet: #7C3AED;
+          --cal: #22D3EE; --wel: #FB923C; --ndt: #A3E635; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05080C; overflow: hidden; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; background: var(--bg); }
+  header { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 40px; }
+  .brand { width: 600px; font-size: 30px; font-weight: 700; letter-spacing: 2px; line-height: 1.15; }
+  .brand i { font-style: normal; font-weight: 400; color: var(--tab); border-left: 2px solid var(--tab); padding-left: 12px; margin-left: 10px; }
+  .brand div { font-size: 20px; letter-spacing: 0.5px; color: var(--tab); font-weight: 600; }
+  #ptitle { flex: 1; display: flex; justify-content: center; }
+  .dept { position: relative; display: flex; align-items: center; gap: 16px; padding: 4px 30px 4px 18px; border-radius: 40px; overflow: hidden;
+          background: linear-gradient(90deg, #0E7490, #15803D 55%, #4D7C0F); box-shadow: 0 0 0 2px rgba(255,255,255,0.18), 0 0 26px rgba(34,197,94,0.35); }
+  .dept::after { content: ""; position: absolute; top: 0; bottom: 0; width: 90px; left: -110px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shine 6s ease-in-out infinite; }
+  .dept svg { flex: none; }
+  .dept b { display: block; font-size: 29px; letter-spacing: 3px; line-height: 1; }
+  .dept small { display: block; font-size: 13px; letter-spacing: 3px; color: #DCFCE7; font-weight: 600; margin-top: 3px; }
+  .dept small.vi { font-size: 11px; letter-spacing: 1.5px; margin-top: 1px; }
+  nav button small { display: block; font-size: 14px; font-weight: 500; letter-spacing: 0; margin-top: 1px; }
+  #loader .vi { font-size: 22px; color: #EAF2FF; margin-top: -14px; }
+  .credit { margin-right: auto; display: flex; align-items: center; gap: 12px; color: var(--tab); font-size: 19px; }
+  .credit b { color: #fff; letter-spacing: 1px; padding: 5px 12px; border: 1.5px solid #4ADE80; border-radius: 6px; color: #BBF7D0; }
+  .clock { width: 600px; text-align: right; line-height: 1.15; }
+  .clock b { font-size: 38px; } .clock span { font-size: 24px; font-weight: 600; margin-left: 12px; } .clock div { font-size: 17px; color: var(--tab); }
+  main { position: absolute; left: 0; top: 84px; width: 1920px; height: 923px; }
+  .page { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+  .page.on { opacity: 1; pointer-events: auto; }
+  /* Power BI layer: two frames (one shown, one preloading the next page out of sight) + our own loading screen on top */
+  #pbi { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+  #pbi.on { opacity: 1; pointer-events: auto; }
+  .frame { position: absolute; left: 161px; top: 12px; width: 1598px; height: 899px; border: 0; border-radius: 6px; background: #040A16;
+           box-shadow: 0 2px 10px rgba(7, 29, 66, 0.25); opacity: 0; z-index: 1; transition: opacity 0.6s; }
+  .frame.wide { left: 0; top: 0; width: 1920px; height: 923px; border-radius: 0; box-shadow: none; background: var(--bg); }
+  .frame.show { opacity: 1; z-index: 2; }
+  #loader { position: absolute; left: 161px; top: 12px; width: 1598px; height: 899px; border-radius: 6px; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: #fff;
+            background: radial-gradient(70% 70% at 50% 45%, #0F2D5C 0%, #071A3A 55%, #040A16 100%); opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+  #loader.on { opacity: 1; }
+  #loader.wide { left: 0; top: 0; width: 1920px; height: 923px; border-radius: 0; }
+  #loader .logo { position: relative; width: 220px; height: 220px; }
+  #loader .logo svg { position: absolute; inset: 0; }
+  #loader .spin { animation: spin 2.4s linear infinite; transform-origin: 110px 110px; }
+  #loader .spin2 { animation: spin 5s linear infinite reverse; transform-origin: 110px 110px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loader .shield { animation: pulse 2s ease-in-out infinite; transform-origin: 110px 110px; }
+  @keyframes pulse { 50% { transform: scale(1.06); filter: drop-shadow(0 0 18px rgba(74, 222, 128, 0.8)); } }
+  #loader b { font-size: 46px; letter-spacing: 6px; }
+  #loader .what { font-size: 24px; letter-spacing: 3px; color: #9FD8FF; font-weight: 600; }
+  #loader .track { width: 420px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #loader .track i { display: block; width: 35%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #22D3EE, #4ADE80); animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
+  #loader small { font-size: 17px; color: #8EA3C4; letter-spacing: 1px; }
+  nav { position: absolute; left: 0; bottom: 9px; width: 1920px; height: 64px; background: var(--navy); display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 40px; }
+  nav button { background: transparent; border: 0; border-radius: 5px; color: var(--tab); font: 600 21px Inter, "Segoe UI", sans-serif; letter-spacing: 1px; line-height: 1.2; padding: 6px 20px; cursor: pointer; }
+  nav button.on { background: #fff; color: var(--navy); }
+  #progress { position: absolute; left: 0; bottom: 0; width: 1920px; height: 9px; background: var(--navy); }
+  #progress i { display: block; height: 100%; width: 0; background: var(--yellow); }
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="brand">CSWIND VIETNAM<i>ONFLO</i><div>QEHS / QC-NDT Team · Nhóm QEHS / QC-NDT</div></div>
+    <div id="ptitle"><div class="dept">
+      <svg width="40" height="46" viewBox="0 0 40 46"><path d="M20 2 L37 8 V22 C37 33 29 41 20 44 C11 41 3 33 3 22 V8 Z" fill="rgba(255,255,255,0.15)" stroke="#fff" stroke-width="2.5"/><path d="M11.5 23 l6 6 l11 -12" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>QEHS / QC-NDT</b><small>QUALITY · ENVIRONMENT · HEALTH · SAFETY</small><small class="vi">CHẤT LƯỢNG · MÔI TRƯỜNG · SỨC KHỎE · AN TOÀN</small></div></div></div>
+    <div class="clock"><b id="time">--:--</b><span id="date"></span><div id="week"></div></div>
+  </header>
+
+  <main>
+  <section class="page" data-title="OVERVIEW" data-pages="p1" data-wide data-embed="https://app.powerbi.com/reportEmbed?reportId=7d9cd0b9-9a13-47db-97b0-aa521e371d54&autoAuth=true&ctid=f5906584-703c-475b-a108-e3358bf995c3"></section>
+  <section class="page" data-title="CALIBRATION" data-embed="https://app.powerbi.com/reportEmbed?reportId=ebc72dfd-349e-4327-833a-395f07707349&autoAuth=true&ctid=f5906584-703c-475b-a108-e3358bf995c3"></section>
+  <section class="page" data-title="WELDER" data-embed="https://app.powerbi.com/reportEmbed?reportId=8479d2a2-b42d-4aa1-9c31-8248b365cbc1&autoAuth=true&ctid=f5906584-703c-475b-a108-e3358bf995c3"></section>
+  <section class="page" data-title="NDT PERSONNEL" data-embed="https://app.powerbi.com/reportEmbed?reportId=b7dc226c-bbdd-4245-b30e-3409030c1184&autoAuth=true&ctid=f5906584-703c-475b-a108-e3358bf995c3"></section>
+  <div id="pbi">
+    <iframe class="frame" allowfullscreen></iframe>
+    <iframe class="frame" allowfullscreen></iframe>
+    <div id="loader">
+      <div class="logo"><svg viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"/>
+        <circle class="spin" cx="110" cy="110" r="100" fill="none" stroke="url(#ldg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="190 440"/>
+        <circle class="spin2" cx="110" cy="110" r="86" fill="none" stroke="#4ADE80" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="3 10"/>
+        <defs><linearGradient id="ldg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#4ADE80"/></linearGradient></defs>
+        <g class="shield"><path d="M110 52 L152 67 V102 C152 130 133 150 110 158 C87 150 68 130 68 102 V67 Z" fill="rgba(74,222,128,0.14)" stroke="#fff" stroke-width="4"/>
+        <path d="M90 105 l14 14 l27 -29" fill="none" stroke="#4ADE80" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg></div>
+      <b>QEHS / QC-NDT</b>
+      <div class="what" id="ldWhat">QUALITY OVERVIEW</div>
+      <div class="vi" id="ldVi">Tổng quan chất lượng</div>
+      <div class="track"><i></i></div>
+      <small id="ldPage">Preparing page 1 of 1 · Đang tải trang</small>
+    </div>
+  </div>
+  </main>
+
+  <nav id="nav"><div class="credit">Digital quality apps built and run by<b>QEHS / QC-NDT</b>Calibration · Welder qualification · NDT personnel</div></nav>
+  <div id="progress"><i id="bar"></i></div>
+</div>
+
+<script>
+// ---------- page rotation: the Overview report, then pages p1..p3 of each Power BI report
+// The Power BI "Loading your report..." screen lives inside Microsoft's frame and cannot be restyled, so it is never shown:
+// the next report page is loaded ahead in the hidden frame, and swapped in once it has had SETTLE_SECONDS to draw.
+// If a page is not ready yet (first start, or a manual jump), our own QEHS / QC-NDT loading screen covers the frame instead.
+// Slow network: the next page starts loading as soon as the page on screen is ready (one download at a time), the step clock
+// only runs while the page is visible, and the board stays on the current page (up to MAX_HOLD_SECONDS) until the next one is ready.
+const SECONDS_PER_STEP = 20, SETTLE_SECONDS = 8, MAX_HOLD_SECONDS = 60;
+const pagesOf = pg => (pg.dataset.pages || "p1,p2,p3").split(",");
+const REPORT_NAMES = { "OVERVIEW": "QUALITY OVERVIEW", "CALIBRATION": "CALIBRATION COMMAND CENTER", "WELDER": "WELDER COMMAND CENTER", "NDT PERSONNEL": "NDT PERSONNEL COMMAND CENTER" };
+const TAB_VI = { "OVERVIEW": "TỔNG QUAN", "CALIBRATION": "HIỆU CHUẨN", "WELDER": "THỢ HÀN", "NDT PERSONNEL": "NHÂN SỰ NDT" };
+const REPORT_VI = { "OVERVIEW": "Tổng quan chất lượng", "CALIBRATION": "Trung tâm điều hành hiệu chuẩn", "WELDER": "Trung tâm điều hành thợ hàn", "NDT PERSONNEL": "Trung tâm điều hành nhân sự NDT" };
+const pages = [...document.querySelectorAll(".page")];
+const steps = pages.flatMap((pg, i) => pagesOf(pg).map(p => ({ i, p })));
+const urlOf = s => s ? `${pages[s.i].dataset.embed}&pageName=${s.p}&navContentPaneEnabled=false&filterPaneEnabled=false` : null;
+const wideOf = s => "wide" in pages[s.i].dataset;
+const pbi = document.getElementById("pbi"), loader = document.getElementById("loader");
+const frames = [...pbi.querySelectorAll("iframe")].map(e => ({ e, url: null, ready: false, timer: 0 }));
+let shown = 0;   // index of the frame on screen
+function load(f, s) {
+  const url = urlOf(s);
+  if (f.url === url) return;
+  f.e.classList.toggle("wide", wideOf(s));
+  f.url = url; f.ready = false; clearTimeout(f.timer);
+  f.e.onload = () => { f.timer = setTimeout(() => { f.ready = true; updateLoader(); }, SETTLE_SECONDS * 1000); };
+  f.e.setAttribute("src", url);
+}
+function updateLoader() {
+  const s = steps[cur];
+  loader.classList.toggle("on", !!(s && !frames[shown].ready));
+  if (s) loader.classList.toggle("wide", wideOf(s));
+}
+function showReport(s) {
+  const url = urlOf(s);
+  let k = frames.findIndex(f => f.url === url);
+  if (k < 0) { k = 1 - shown; load(frames[k], s); }
+  shown = k;
+  frames.forEach((f, j) => f.e.classList.toggle("show", j === k));
+  document.getElementById("ldWhat").textContent = REPORT_NAMES[pages[s.i].dataset.title] || pages[s.i].dataset.title;
+  document.getElementById("ldVi").textContent = REPORT_VI[pages[s.i].dataset.title] || "";
+  document.getElementById("ldPage").textContent = `Preparing page ${pagesOf(pages[s.i]).indexOf(s.p) + 1} of ${pagesOf(pages[s.i]).length} · Đang tải trang`;
+  updateLoader();
+}
+function preloadNext() {
+  const s = steps[(cur + 1) % steps.length];
+  if (!frames.some(f => f.url === urlOf(s))) load(frames[1 - shown], s);
+}
+const nav = document.getElementById("nav");
+pages.forEach((pg, i) => {
+  const b = document.createElement("button");
+  b.textContent = pg.dataset.title;
+  b.appendChild(document.createElement("small")).textContent = TAB_VI[pg.dataset.title] || "";
+  b.onclick = () => go(steps.findIndex(s => s.i === i));
+  nav.appendChild(b);
+});
+let cur = -1, stepStart = 0;
+function go(n) {
+  cur = (n + steps.length) % steps.length; stepStart = performance.now();
+  const { i } = steps[cur];
+  pages.forEach((x, j) => x.classList.toggle("on", j === i));
+  nav.querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", j === i));
+  pbi.classList.add("on");
+  showReport(steps[cur]);
+}
+function tick() {
+  const now = performance.now();
+  if (loader.classList.contains("on")) { stepStart = now; return; }   // page still loading: clock waits, nothing else downloads
+  preloadNext();
+  const sec = (now - stepStart) / 1000, k = sec / SECONDS_PER_STEP;
+  document.getElementById("bar").style.width = Math.min(100, k * 100) + "%";
+  if (k < 1) return;
+  const nextUrl = urlOf(steps[(cur + 1) % steps.length]), next = frames.find(f => f.url === nextUrl);
+  const waiting = nextUrl && !(next && next.ready) && sec < SECONDS_PER_STEP + MAX_HOLD_SECONDS;
+  if (!waiting) go(cur + 1);   // otherwise hold the current page until the next one has drawn
+}
+document.addEventListener("keydown", e => { if (e.code === "ArrowRight") go(cur + 1); if (e.code === "ArrowLeft") go(cur - 1); });
+go(0); setInterval(tick, 100);
+
+function clock() {
+  const d = new Date(), z = n => String(n).padStart(2, "0");
+  const u = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); u.setUTCDate(u.getUTCDate() + 4 - (u.getUTCDay() || 7));
+  const wk = Math.ceil(((u - Date.UTC(u.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  document.getElementById("time").textContent = `${z(d.getHours())}:${z(d.getMinutes())}`;
+  document.getElementById("date").textContent = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+  document.getElementById("week").textContent = `W${wk} · ${d.toLocaleDateString("en-US", { weekday: "long" })}`;
+}
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.transform = `translate(-50%, -50%) scale(${s})`; }
+addEventListener("resize", fit); fit(); clock(); setInterval(clock, 10000);
+</script>
+</body>
+</html>
