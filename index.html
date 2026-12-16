@@ -205,7 +205,7 @@ function clock() {
   const u = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); u.setUTCDate(u.getUTCDate() + 4 - (u.getUTCDay() || 7));
   const wk = Math.ceil(((u - Date.UTC(u.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
   document.getElementById("time").textContent = `${z(d.getHours())}:${z(d.getMinutes())}`;
-  document.getElementById("date").textContent = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+  document.getElementById("date").textContent = `${z(d.getDate())}-${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()]}-${d.getFullYear()}`;
   document.getElementById("week").textContent = `W${wk} · ${d.toLocaleDateString("en-US", { weekday: "long" })}`;
 }
 // Screens taller than 16:9 (Samsung tablets are 16:10): the canvas grows instead of leaving black bars; the report stays centred.
